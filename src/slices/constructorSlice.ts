@@ -86,10 +86,8 @@ export const constructorSlice = createSlice({
       .addCase(createOrder.fulfilled, (state, action) => {
         state.orderRequest = false;
         state.orderModalData = action.payload;
-        state.constructorItems = {
-          bun: null,
-          ingredients: [],
-        };
+        state.constructorItems.bun = null;
+        state.constructorItems.ingredients = [];
       })
       .addCase(createOrder.rejected, (state) => {
         state.orderRequest = false;
