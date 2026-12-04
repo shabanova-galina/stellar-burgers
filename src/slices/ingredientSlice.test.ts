@@ -1,10 +1,11 @@
 import { ingredientReducer, getIngredients } from '@/slices/ingredientSlice';
 import { expect, test, describe } from '@jest/globals';
 
+import type { TIngredientsState } from '@/slices/ingredientSlice';
 import type { TIngredient } from '@/utils/types';
 
 describe('ingredients reducer', () => {
-  const initialState = {
+  const initialState: TIngredientsState = {
     data: [],
     isLoading: false,
     error: null,
@@ -18,9 +19,28 @@ describe('ingredients reducer', () => {
   });
 
   test('should update data and set isLoading to false on fulfilled', () => {
-    const mockData = [{ name: 'Булочка', _id: '1' }] as TIngredient[];
+    const mockData: TIngredient[] = [
+      {
+        _id: '1',
+        name: 'Булочка',
+        type: 'bun',
+        proteins: 3,
+        fat: 50,
+        carbohydrates: 15,
+        calories: 80,
+        price: 8,
+        image: '',
+        image_large: '',
+        image_mobile: '',
+      },
+    ];
+    const loadingState = {
+      ...initialState,
+      isLoading: true,
+      error: { message: 'Previous error' },
+    };
     const action = getIngredients.fulfilled(mockData, '');
-    const newState = ingredientReducer(initialState, action);
+    const newState = ingredientReducer(loadingState, action);
 
     expect(newState.data).toEqual(mockData);
     expect(newState.isLoading).toBe(false);
@@ -37,9 +57,13 @@ describe('ingredients reducer', () => {
   });
 
   test('should update error and set isLoading to false on rejected', () => {
+    const loadingState = {
+      ...initialState,
+      isLoading: true,
+    };
     const mockError = new Error('Network error');
     const action = getIngredients.rejected(mockError, '');
-    const newState = ingredientReducer(initialState, action);
+    const newState = ingredientReducer(loadingState, action);
 
     expect(newState.isLoading).toBe(false);
     expect(newState.data).toEqual([]);

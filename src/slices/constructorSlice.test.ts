@@ -9,9 +9,9 @@ import {
 import { expect, test, describe } from '@jest/globals';
 
 import type { TConstructorSliceState } from '@/slices/constructorSlice';
-import type { TOrder, TIngredient, TConstructorIngredient } from '@utils-types';
+import type { TOrder, TIngredient } from '@utils-types';
 
-describe('constructor reducer: синхронные операции', () => {
+describe('constructorReducer: synchronous actions', () => {
   const initialState: TConstructorSliceState = {
     constructorItems: {
       bun: null,
@@ -20,7 +20,6 @@ describe('constructor reducer: синхронные операции', () => {
     orderRequest: false,
     orderModalData: null,
   };
-
   const bunItem: TIngredient = {
     _id: '999',
     name: 'Булочка классическая',
@@ -34,11 +33,23 @@ describe('constructor reducer: синхронные операции', () => {
     image_large: '',
     image_mobile: '',
   };
-
   const ingredientItem: TIngredient = {
     _id: '123',
     name: 'cloud',
-    type: 'ingredient',
+    type: 'main',
+    proteins: 5,
+    fat: 5,
+    carbohydrates: 10,
+    calories: 5,
+    price: 5,
+    image: '',
+    image_large: '',
+    image_mobile: '',
+  };
+  const ingredientItemSecond: TIngredient = {
+    _id: '690',
+    name: 'flower',
+    type: 'main',
     proteins: 5,
     fat: 5,
     carbohydrates: 10,
@@ -49,7 +60,7 @@ describe('constructor reducer: синхронные операции', () => {
     image_mobile: '',
   };
 
-  test('тестируем редюсер addItem: добавление начинки (type: ingredient)', () => {
+  test('should add filling (type: main) to constructor on addItem', () => {
     const action = addItem(ingredientItem);
     const newState = constructorReducer(initialState, action);
 
@@ -58,7 +69,7 @@ describe('constructor reducer: синхронные операции', () => {
     expect(newState.constructorItems.ingredients[0].name).toBe(ingredientItem.name);
   });
 
-  test('тестируем редюсер addItem: добавление булочки (type: bun)', () => {
+  test('should add bun (type: bun) to constructor on addItem', () => {
     const action = addItem(bunItem);
     const newState = constructorReducer(initialState, action);
 
@@ -69,23 +80,42 @@ describe('constructor reducer: синхронные операции', () => {
     expect(newState.constructorItems.bun?.id).toBeDefined();
   });
 
-  test('тестируем редюсер removeItem', () => {
-    const stateWithOneIngredient: TConstructorSliceState = {
+  test('should remove filling by id and keep remaining ingredients on removeItem', () => {
+    const remainingIngredient = { ...ingredientItemSecond, id: '600' };
+    const stateWithIngredients: TConstructorSliceState = {
       ...initialState,
       constructorItems: {
         bun: null,
-        ingredients: [{ ...ingredientItem, id: '567' } as TConstructorIngredient],
+        ingredients: [{ ...ingredientItem, id: '500' }, remainingIngredient],
       },
     };
-    const idToRemove = '567';
-    const action = removeItem(idToRemove);
-    const newState = constructorReducer(stateWithOneIngredient, action);
+    const action = removeItem('500');
+    const newState = constructorReducer(stateWithIngredients, action);
 
-    expect(newState.constructorItems.ingredients).toHaveLength(0);
-    expect(newState.constructorItems.bun).toBeNull();
+    expect(newState.constructorItems.ingredients).toHaveLength(1);
+    expect(newState.constructorItems.ingredients).toEqual([remainingIngredient]);
   });
 
-  test('тестируем редюсер clearOrder', () => {
+  test('should remove bun by id on removeItem', () => {
+    const initialIngredients = [
+      { ...ingredientItem, id: '500' },
+      { ...ingredientItemSecond, id: '600' },
+    ];
+    const stateWithBun: TConstructorSliceState = {
+      ...initialState,
+      constructorItems: {
+        bun: { ...bunItem, id: '999' },
+        ingredients: initialIngredients,
+      },
+    };
+    const action = removeItem('999');
+    const newState = constructorReducer(stateWithBun, action);
+
+    expect(newState.constructorItems.bun).toBeNull();
+    expect(newState.constructorItems.ingredients).toEqual(initialIngredients);
+  });
+
+  test('should reset orderModalData on clearOrder', () => {
     const testOrder: TOrder = {
       _id: '045',
       status: 'done',
@@ -105,11 +135,11 @@ describe('constructor reducer: синхронные операции', () => {
     expect(newState.orderModalData).toBeNull();
   });
 
-  test('тестируем редюсер moveIngredient', () => {
+  test('should reorder ingredients on moveIngredient', () => {
     const ingredientItemFirst: TIngredient = {
       _id: '666',
       name: 'star',
-      type: 'ingredient',
+      type: 'main',
       proteins: 5,
       fat: 5,
       carbohydrates: 10,
@@ -122,7 +152,7 @@ describe('constructor reducer: синхронные операции', () => {
     const ingredientItemSecond: TIngredient = {
       _id: '444',
       name: 'moon',
-      type: 'ingredient',
+      type: 'main',
       proteins: 5,
       fat: 5,
       carbohydrates: 10,
@@ -135,7 +165,7 @@ describe('constructor reducer: синхронные операции', () => {
     const ingredientItemThird: TIngredient = {
       _id: '555',
       name: 'star',
-      type: 'ingredient',
+      type: 'main',
       proteins: 5,
       fat: 5,
       carbohydrates: 10,
@@ -149,9 +179,9 @@ describe('constructor reducer: синхронные операции', () => {
       ...initialState,
       constructorItems: {
         ingredients: [
-          { ...ingredientItemFirst, id: '5' } as TConstructorIngredient,
-          { ...ingredientItemSecond, id: '6' } as TConstructorIngredient,
-          { ...ingredientItemThird, id: '7' } as TConstructorIngredient,
+          { ...ingredientItemFirst, id: '5' },
+          { ...ingredientItemSecond, id: '6' },
+          { ...ingredientItemThird, id: '7' },
         ],
         bun: null,
       },
@@ -166,7 +196,7 @@ describe('constructor reducer: синхронные операции', () => {
   });
 });
 
-describe('constructor reducer: асинхронные операции', () => {
+describe('constructorReducer: asynchronous actions', () => {
   const initialState: TConstructorSliceState = {
     constructorItems: {
       bun: {
@@ -181,12 +211,13 @@ describe('constructor reducer: асинхронные операции', () => {
         image: '',
         image_large: '',
         image_mobile: '',
-      } as TConstructorIngredient,
+        id: '1060',
+      },
       ingredients: [
         {
           _id: '456',
           name: 'Cheese',
-          type: 'ingredient',
+          type: 'main',
           proteins: 5,
           fat: 5,
           carbohydrates: 10,
@@ -195,7 +226,8 @@ describe('constructor reducer: асинхронные операции', () => {
           image: '',
           image_large: '',
           image_mobile: '',
-        } as TConstructorIngredient,
+          id: '1043',
+        },
       ],
     },
     orderRequest: false,
@@ -227,8 +259,12 @@ describe('constructor reducer: асинхронные операции', () => {
   });
 
   test('should update orderModalData, set orderRequest to false, set constructorItems as initial on fulfilled', () => {
+    const stateWithPendingRequest: TConstructorSliceState = {
+      ...initialState,
+      orderRequest: true,
+    };
     const action = createOrder.fulfilled(testOrder, '', ['']);
-    const newState = constructorReducer(initialState, action);
+    const newState = constructorReducer(stateWithPendingRequest, action);
 
     expect(newState.orderModalData).toEqual(testOrder);
     expect(newState.orderRequest).toBe(false);
@@ -243,10 +279,14 @@ describe('constructor reducer: асинхронные операции', () => {
     expect(newState.orderRequest).toBe(true);
   });
 
-  test('should something on rejected', () => {
+  test('should set orderRequest to false on createOrder.rejected', () => {
+    const pendingState: TConstructorSliceState = {
+      ...initialState,
+      orderRequest: true,
+    };
     const mockError = new Error('Network error');
     const action = createOrder.rejected(mockError, '', ['']);
-    const newState = constructorReducer(initialState, action);
+    const newState = constructorReducer(pendingState, action);
 
     expect(newState.orderRequest).toBe(false);
   });
