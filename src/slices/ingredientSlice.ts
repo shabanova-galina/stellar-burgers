@@ -33,6 +33,7 @@ export const ingredientsSlice = createSlice({
       .addCase(getIngredients.fulfilled, (state, action) => {
         state.data = action.payload;
         state.isLoading = false;
+        state.error = null;
       })
       .addCase(getIngredients.rejected, (state, action) => {
         state.error = action.error;
